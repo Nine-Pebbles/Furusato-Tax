@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ふるさと納税 上限額シミュレーター</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      background: #f5f5f0;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #2d6a4f;
+      color: white;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    header .subtitle { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+
+    .container { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #2d6a4f;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e8f4ee;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      background: #2d6a4f;
+      color: white;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .form-row {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+    }
+
+    .form-hint {
+      font-size: 0.78rem;
+      color: #888;
+      font-weight: normal;
+      margin-left: 4px;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-wrap input[type="number"] {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+    .input-wrap input[type="number"]::-webkit-inner-spin-button,
+    .input-wrap input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .input-wrap input[type="number"]:focus {
+      outline: none;
+      border-color: #2d6a4f;
+    }
+
+    .unit {
+      font-size: 0.9rem;
+      color: #555;
+      white-space: nowrap;
+    }
+
+    .auto-input {
+      background: #f0f7f3 !important;
+      border-color: #a8d5ba !important;
+    }
+
+    .auto-note {
+      font-size: 0.76rem;
+      color: #5a9a72;
+      margin-top: 4px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #f9faf9;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .checkbox-row:hover { background: #f0f7f3; }
+    .checkbox-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      cursor: pointer;
+      flex-shrink: 0;
+      accent-color: #2d6a4f;
+    }
+    .checkbox-row label {
+      font-size: 0.9rem;
+      cursor: pointer;
+      line-height: 1.4;
+    }
+
+    .dep-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dep-row {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dep-label {
+      font-size: 0.88rem;
+      color: #444;
+    }
+    .dep-label .age {
+      font-size: 0.78rem;
+      color: #888;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .dep-input {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dep-input input {
+      width: 60px;
+      padding: 7px 8px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      text-align: center;
+      font-family: inherit;
+      -moz-appearance: textfield;
+    }
+    .dep-input input::-webkit-inner-spin-button,
+    .dep-input input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .dep-input input:focus { outline: none; border-color: #2d6a4f; }
+
+    .radio-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .radio-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      transition: all 0.15s;
+    }
+    .radio-btn:has(input:checked) {
+      border-color: #2d6a4f;
+      background: #e8f4ee;
+      color: #1a4a35;
+    }
+    .radio-btn input[type="radio"] {
+      cursor: pointer;
+      accent-color: #2d6a4f;
+    }
+    .radio-btn label { cursor: pointer; }
+
+    .calc-btn {
+      width: 100%;
+      padding: 16px;
+      background: #2d6a4f;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 20px;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .calc-btn:hover { background: #235c42; }
+    .calc-btn:active { background: #1a4a33; }
+
+    .result-hero {
+      background: linear-gradient(135deg, #2d6a4f, #1a4a33);
+      color: white;
+      border-radius: 12px;
+      padding: 32px 24px;
+      text-align: center;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(45,106,79,0.3);
+    }
+    .result-hero .label { font-size: 0.92rem; opacity: 0.85; margin-bottom: 6px; }
+    .result-hero .amount { font-size: 2.8rem; font-weight: 700; letter-spacing: -1px; margin-bottom: 8px; }
+    .result-hero .note { font-size: 0.8rem; opacity: 0.75; }
+
+    .breakdown {
+      background: white;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    }
+    .breakdown h3 {
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .bd-table { width: 100%; border-collapse: collapse; }
+    .bd-table td { padding: 5px 0; font-size: 0.86rem; }
+    .bd-table td:first-child { color: #666; }
+    .bd-table td:last-child { text-align: right; font-weight: 600; color: #333; }
+    .bd-table .divider td { padding-top: 10px; border-top: 1px solid #eee; }
+    .bd-table .total td { color: #2d6a4f; font-weight: 700; font-size: 0.92rem; }
+
+    .hidden { display: none; }
+
+    .disclaimer {
+      font-size: 0.76rem;
+      color: #aaa;
+      text-align: center;
+      line-height: 1.6;
+      padding: 0 8px;
+    }
+
+    .alert {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #7a5c00;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 480px) {
+      .result-hero .amount { font-size: 2.2rem; }
+      .dep-row { grid-template-columns: 1fr 90px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏠 ふるさと納税 上限額シミュレーター</h1>
+    <div class="subtitle">給与所得者向け・2024年（令和6年）版</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- STEP 1: 年収 -->
+  <div class="card">
+    <div class="card-title">
+      <span class="step-badge">1</span> 年収
+    </div>
+    <div class="form-row">
+      <label class="form-label">
+        給与年収
+        <span class="form-hint">源泉徴収票の「支払金額」の欄</span>
+      </label>
+      <div class="input-wrap">
+        <input type="number" id="salary" placeholder="500" min="0" max="100000">
+        <span class="unit">万円</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: 家族構成 -->
+  <div class="card">
+    <div class="card-title">
+      <span class="step-badge">2</span> 家族構成
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="spouseDeduction">
+      <label for="spouseDeduction">
+        配偶者控除あり
+        <span style="font-size:0.8rem; color:#888; display:block;">（配偶者の年収が103万円以下の場合）</span>
+      </label>
+    </div>
+
+    <div class="form-label" style="margin-bottom:10px;">扶養家族（16歳以上）</div>
+    <div class="dep-grid">
+      <div class="dep-row">
+        <div class="dep-label">
+          高校生など
+          <span class="age">16〜18歳</span>
+        </div>
+        <div class="dep-input">
+          <input type="number" id="dep1618" value="0" min="0" max="20">
+          <span class="unit">人</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-label">
+          大学生など
+          <span class="age">19〜22歳（特定扶養）</span>
+        </div>
+        <div class="dep-input">
+          <input type="number" id="dep1922" value="0" min="0" max="20">
+          <span class="unit">人</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-label">
+          その他の扶養家族
+          <span class="age">23〜69歳</span>
+        </div>
+        <div class="dep-input">
+          <input type="number" id="dep2369" value="0" min="0" max="20">
+          <span class="unit">人</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-label">
+          70歳以上の親族（同居）
+          <span class="age">同居老親等扶養控除</span>
+        </div>
+        <div class="dep-input">
+          <input type="number" id="dep70live" value="0" min="0" max="20">
+          <span class="unit">人</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-label">
+          70歳以上の親族（別居）
+          <span class="age">老人扶養控除</span>
+        </div>
+        <div class="dep-input">
+          <input type="number" id="dep70away" value="0" min="0" max="20">
+          <span class="unit">人</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: 各種控除 -->
+  <div class="card">
+    <div class="card-title">
+      <span class="step-badge">3</span> 各種控除
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">
+        社会保険料控除
+        <span class="form-hint">わからない場合は空欄のままでOK（年収から概算します）</span>
+      </label>
+      <div class="input-wrap">
+        <input type="number" id="socialIns" class="auto-input" placeholder="自動計算">
+        <span class="unit">円</span>
+      </div>
+      <div class="auto-note" id="siNote">年収を入力すると概算額が表示されます</div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">
+        生命保険料控除額
+        <span class="form-hint">年末調整の書類に記載の控除額・最大120,000円</span>
+      </label>
+      <div class="input-wrap">
+        <input type="number" id="lifeIns" placeholder="0" min="0" max="120000">
+        <span class="unit">円</span>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">
+        地震保険料控除額
+        <span class="form-hint">最大50,000円</span>
+      </label>
+      <div class="input-wrap">
+        <input type="number" id="earthquakeIns" placeholder="0" min="0" max="50000">
+        <span class="unit">円</span>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">
+        医療費の合計額
+        <span class="form-hint">1年間に実際に支払った医療費（控除額ではなく合計額）</span>
+      </label>
+      <div class="input-wrap">
+        <input type="number" id="medical" placeholder="0" min="0">
+        <span class="unit">円</span>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">
+        iDeCo・小規模企業共済等掛金控除
+      </label>
+      <div class="input-wrap">
+        <input type="number" id="ideco" placeholder="0" min="0">
+        <span class="unit">円</span>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">障害者控除</label>
+      <div class="radio-wrap">
+        <div class="radio-btn">
+          <input type="radio" name="disability" id="disNone" value="none" checked>
+          <label for="disNone">なし</label>
+        </div>
+        <div class="radio-btn">
+          <input type="radio" name="disability" id="disNormal" value="normal">
+          <label for="disNormal">一般障害者（27万円）</label>
+        </div>
+        <div class="radio-btn">
+          <input type="radio" name="disability" id="disSpecial" value="special">
+          <label for="disSpecial">特別障害者（40万円）</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-bottom:0;">
+      <label class="form-label">
+        その他の控除
+        <span class="form-hint">寄附金控除など（住宅ローン控除は別途注意書きを確認）</span>
+      </label>
+      <div class="input-wrap">
+        <input type="number" id="otherDed" placeholder="0" min="0">
+        <span class="unit">円</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert">
+    ⚠️ <strong>住宅ローン控除をお使いの方へ：</strong>
+    住宅ローン控除は所得税から直接引かれるため、上限額が変わる場合があります。
+    詳しくは税務署や税理士にご相談ください。
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">上限額を計算する →</button>
+
+  <!-- 計算結果 -->
+  <div id="resultSection" class="hidden">
+
+    <div class="result-hero">
+      <div class="label">ふるさと納税の上限額（目安）</div>
+      <div class="amount" id="resultAmount">¥0</div>
+      <div class="note">この金額まで寄附すると、自己負担2,000円で全額控除されます</div>
+    </div>
+
+    <div class="breakdown">
+      <h3>計算の内訳</h3>
+      <table class="bd-table">
+        <tr>
+          <td>給与年収</td>
+          <td id="bd-salary">-</td>
+        </tr>
+        <tr>
+          <td>給与所得控除</td>
+          <td id="bd-salDed">-</td>
+        </tr>
+        <tr class="divider">
+          <td>給与所得</td>
+          <td id="bd-empInc">-</td>
+        </tr>
+        <tr>
+          <td>所得控除合計（所得税用）</td>
+          <td id="bd-dedIT">-</td>
+        </tr>
+        <tr>
+          <td>課税所得（所得税）</td>
+          <td id="bd-taxIT">-</td>
+        </tr>
+        <tr>
+          <td>適用される所得税率</td>
+          <td id="bd-rate">-</td>
+        </tr>
+        <tr class="divider">
+          <td>所得控除合計（住民税用）</td>
+          <td id="bd-dedRT">-</td>
+        </tr>
+        <tr>
+          <td>課税所得（住民税）</td>
+          <td id="bd-taxRT">-</td>
+        </tr>
+        <tr>
+          <td>住民税所得割額</td>
+          <td id="bd-resTax">-</td>
+        </tr>
+        <tr class="divider total">
+          <td>ふるさと納税の上限額</td>
+          <td id="bd-limit">-</td>
+        </tr>
+      </table>
+    </div>
+
+  </div>
+
+  <p class="disclaimer">
+    ※ このシミュレーターは概算です。実際の控除額は個人の状況により異なります。<br>
+    詳細は最寄りの税務署または税理士にご確認ください。
+  </p>
+
+</div>
+
+<script>
+  // 年収入力時に社会保険料を概算表示
+  document.getElementById('salary').addEventListener('input', function () {
+    const salary = (parseFloat(this.value) || 0) * 10000;
+    if (salary > 0) {
+      const est = estimateSocialInsurance(salary);
+      document.getElementById('socialIns').placeholder = est.toLocaleString();
+      document.getElementById('siNote').textContent =
+        '年収から概算: 約' + Math.round(est / 10000) + '万円（実際の金額がわかれば入力してください）';
+    } else {
+      document.getElementById('socialIns').placeholder = '自動計算';
+      document.getElementById('siNote').textContent = '年収を入力すると概算額が表示されます';
+    }
+  });
+
+  // 社会保険料の概算（厚生年金 9.15%上限あり + 健康保険 5%上限あり + 雇用保険 0.6%）
+  function estimateSocialInsurance(salary) {
+    const pension = Math.min(salary, 7_800_000) * 0.0915;
+    const health = Math.min(salary, 16_680_000) * 0.05;
+    const employment = salary * 0.006;
+    return Math.round(pension + health + employment);
+  }
+
+  // 給与所得控除（2020年以降）
+  function salaryDeduction(s) {
+    if (s <= 1_625_000) return 550_000;
+    if (s <= 1_800_000) return Math.floor(s * 0.4) - 100_000;
+    if (s <= 3_600_000) return Math.floor(s * 0.3) + 80_000;
+    if (s <= 6_600_000) return Math.floor(s * 0.2) + 440_000;
+    if (s <= 8_500_000) return Math.floor(s * 0.1) + 1_100_000;
+    return 1_950_000;
+  }
+
+  // 基礎控除（所得税: 48万 / 住民税: 43万）※合計所得2400万以下の場合
+  function basicDeductionIT(inc) {
+    if (inc <= 24_000_000) return 480_000;
+    if (inc <= 24_500_000) return 320_000;
+    if (inc <= 25_000_000) return 160_000;
+    return 0;
+  }
+  function basicDeductionRT(inc) {
+    if (inc <= 24_000_000) return 430_000;
+    if (inc <= 24_500_000) return 290_000;
+    if (inc <= 25_000_000) return 150_000;
+    return 0;
+  }
+
+  // 所得税の限界税率
+  function taxRate(taxableIncome) {
+    if (taxableIncome <= 1_950_000) return 0.05;
+    if (taxableIncome <= 3_300_000) return 0.10;
+    if (taxableIncome <= 6_950_000) return 0.20;
+    if (taxableIncome <= 9_000_000) return 0.23;
+    if (taxableIncome <= 18_000_000) return 0.33;
+    if (taxableIncome <= 40_000_000) return 0.40;
+    return 0.45;
+  }
+
+  function fmt(n) {
+    return '¥' + Math.round(n).toLocaleString() + '円';
+  }
+
+  function calculate() {
+    const salaryYen = (parseFloat(document.getElementById('salary').value) || 0) * 10_000;
+    if (salaryYen <= 0) {
+      alert('年収を入力してください。');
+      return;
+    }
+
+    // --- 給与所得 ---
+    const salDed = salaryDeduction(salaryYen);
+    const empInc = Math.max(0, salaryYen - salDed);
+
+    // --- 社会保険料 ---
+    const siVal = document.getElementById('socialIns').value;
+    const socialIns = siVal ? parseFloat(siVal) : estimateSocialInsurance(salaryYen);
+
+    // --- 各種控除の読み取り ---
+    const lifeInsRaw = parseFloat(document.getElementById('lifeIns').value) || 0;
+    const earthquakeRaw = parseFloat(document.getElementById('earthquakeIns').value) || 0;
+    const medicalTotal = parseFloat(document.getElementById('medical').value) || 0;
+    const ideco = parseFloat(document.getElementById('ideco').value) || 0;
+    const otherDed = parseFloat(document.getElementById('otherDed').value) || 0;
+
+    // 生命保険料控除: 所得税は最大12万、住民税は最大7万
+    const lifeInsIT = Math.min(lifeInsRaw, 120_000);
+    const lifeInsRT = Math.min(lifeInsRaw, 70_000);
+
+    // 地震保険料控除: 所得税は最大5万、住民税は最大2.5万
+    const earthquakeIT = Math.min(earthquakeRaw, 50_000);
+    const earthquakeRT = Math.min(earthquakeRaw, 25_000);
+
+    // 医療費控除: 支払合計 − min(総所得×5%, 10万円)
+    const medicalDed = Math.max(0, medicalTotal - Math.min(empInc * 0.05, 100_000));
+
+    // 障害者控除
+    const disVal = document.querySelector('input[name="disability"]:checked').value;
+    const disIT = disVal === 'normal' ? 270_000 : (disVal === 'special' ? 400_000 : 0);
+    const disRT = disVal === 'normal' ? 260_000 : (disVal === 'special' ? 300_000 : 0);
+
+    // 配偶者控除
+    const spouseIT = document.getElementById('spouseDeduction').checked ? 380_000 : 0;
+    const spouseRT = document.getElementById('spouseDeduction').checked ? 330_000 : 0;
+
+    // 扶養控除
+    const d1618  = parseInt(document.getElementById('dep1618').value) || 0;
+    const d1922  = parseInt(document.getElementById('dep1922').value) || 0;
+    const d2369  = parseInt(document.getElementById('dep2369').value) || 0;
+    const d70l   = parseInt(document.getElementById('dep70live').value) || 0;
+    const d70a   = parseInt(document.getElementById('dep70away').value) || 0;
+
+    const depIT = d1618 * 380_000 + d1922 * 630_000 + d2369 * 380_000
+                + d70l * 580_000 + d70a * 480_000;
+    const depRT = d1618 * 330_000 + d1922 * 450_000 + d2369 * 330_000
+                + d70l * 450_000 + d70a * 380_000;
+
+    // 基礎控除
+    const bdIT = basicDeductionIT(empInc);
+    const bdRT = basicDeductionRT(empInc);
+
+    // --- 所得控除合計 ---
+    const totalDedIT = socialIns + lifeInsIT + earthquakeIT + medicalDed
+                     + ideco + disIT + spouseIT + depIT + bdIT + otherDed;
+    const totalDedRT = socialIns + lifeInsRT + earthquakeRT + medicalDed
+                     + ideco + disRT + spouseRT + depRT + bdRT + otherDed;
+
+    // --- 課税所得 ---
+    const taxableIT = Math.max(0, empInc - totalDedIT);
+    const taxableRT = Math.max(0, empInc - totalDedRT);
+
+    // --- 所得税率 ---
+    const rate = taxRate(taxableIT);
+
+    // --- 住民税所得割額（千円未満切り捨て）---
+    const taxableRTf = Math.floor(taxableRT / 1000) * 1000;
+    const resTax = taxableRTf * 0.10;
+
+    // --- ふるさと納税上限額の計算 ---
+    // 上限 = 住民税所得割額 × 0.2 ÷ (0.9 − 所得税率 × 1.021) + 2,000円
+    const denom = 0.9 - rate * 1.021;
+    let limit;
+    if (denom <= 0 || resTax <= 0) {
+      limit = 2_000;
+    } else {
+      limit = resTax * 0.2 / denom + 2_000;
+    }
+    limit = Math.floor(limit / 1000) * 1000; // 千円単位で切り捨て
+
+    // --- 結果表示 ---
+    document.getElementById('resultAmount').textContent = '¥' + limit.toLocaleString();
+
+    document.getElementById('bd-salary').textContent = fmt(salaryYen);
+    document.getElementById('bd-salDed').textContent  = '− ' + fmt(salDed);
+    document.getElementById('bd-empInc').textContent  = fmt(empInc);
+    document.getElementById('bd-dedIT').textContent   = '− ' + fmt(totalDedIT);
+    document.getElementById('bd-taxIT').textContent   = fmt(taxableIT);
+    document.getElementById('bd-rate').textContent    = (rate * 100) + '%';
+    document.getElementById('bd-dedRT').textContent   = '− ' + fmt(totalDedRT);
+    document.getElementById('bd-taxRT').textContent   = fmt(taxableRT);
+    document.getElementById('bd-resTax').textContent  = fmt(resTax);
+    document.getElementById('bd-limit').textContent   = fmt(limit);
+
+    const sec = document.getElementById('resultSection');
+    sec.classList.remove('hidden');
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+
+</body>
+</html>
