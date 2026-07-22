@@ -387,6 +387,7 @@
           <th>申し込み時期</th>
           <th>寄付額</th>
           <th>配送先</th>
+          <th>品物</th>
           <th>受領証明書</th>
           <th></th>
         </tr>
@@ -429,12 +430,19 @@
         <input type="date" id="fDate">
       </div>
     </div>
+    <div class="form-group">
+      <label>配送先</label>
+      <select id="fDestination">
+        <option value="自分">自分</option>
+        <option value="母">母</option>
+      </select>
+    </div>
     <div class="form-row">
       <div class="form-group">
-        <label>配送先</label>
-        <select id="fDestination">
-          <option value="自分">自分</option>
-          <option value="母">母</option>
+        <label>品物</label>
+        <select id="fGoods">
+          <option value="未受取">未受取</option>
+          <option value="受取済">受取済</option>
         </select>
       </div>
       <div class="form-group">
@@ -540,6 +548,9 @@
       tbody.innerHTML = sorted.map(r => {
         const catClass = 'cat-' + r.category;
         const destClass = r.destination === '母' ? 'dest-mother' : 'dest-self';
+        const goodsBtn = r.goods === '受取済'
+          ? `<button class="btn btn-sm btn-receipt-on" onclick="toggleGoods('${r.id}')">✓ 受取済</button>`
+          : `<button class="btn btn-sm btn-receipt-off" onclick="toggleGoods('${r.id}')">未受取</button>`;
         const receiptBtn = r.receipt === '受取済'
           ? `<button class="btn btn-sm btn-receipt-on" onclick="toggleReceipt('${r.id}')">✓ 受取済</button>`
           : `<button class="btn btn-sm btn-receipt-off" onclick="toggleReceipt('${r.id}')">未受取</button>`;
@@ -556,6 +567,7 @@
             <td>${dateDisp}</td>
             <td class="amount">${fmt(r.amount)}</td>
             <td class="destination ${destClass}">${escHtml(r.destination)}</td>
+            <td>${goodsBtn}</td>
             <td>${receiptBtn}</td>
             <td style="white-space:nowrap">
               <button class="btn btn-sm btn-edit" onclick="openModal('${r.id}')">編集</button>
@@ -585,6 +597,7 @@
       document.getElementById('fAmount').value = r.amount;
       document.getElementById('fDate').value = r.date;
       document.getElementById('fDestination').value = r.destination;
+      document.getElementById('fGoods').value = r.goods || '未受取';
       document.getElementById('fReceipt').value = r.receipt;
       document.getElementById('fMemo').value = r.memo || '';
     } else {
@@ -593,6 +606,7 @@
       document.getElementById('fAmount').value = '';
       document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
       document.getElementById('fDestination').value = '自分';
+      document.getElementById('fGoods').value = '未受取';
       document.getElementById('fReceipt').value = '未受取';
       document.getElementById('fMemo').value = '';
     }
@@ -619,6 +633,7 @@
       amount,
       date,
       destination: document.getElementById('fDestination').value,
+      goods: document.getElementById('fGoods').value,
       receipt: document.getElementById('fReceipt').value,
       memo: document.getElementById('fMemo').value.trim(),
     };
@@ -646,13 +661,13 @@
   function exportCSV() {
     const fr = filteredRecords();
     if (fr.length === 0) { alert('出力するデータがありません'); return; }
-    const header = ['品目', '自治体名', '申し込み時期', '寄付額', '配送先', '受領証明書', 'メモ'];
+    const header = ['品目', '自治体名', '申し込み時期', '寄付額', '配送先', '品物', '受領証明書', 'メモ'];
     const rows = [...fr].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(r => {
       const parts = (r.date || '').split('-');
       const dateStr = parts.length === 3
         ? `${parts[0]}年${parseInt(parts[1])}月${parseInt(parts[2])}日`
         : parts.length === 2 ? `${parts[0]}年${parseInt(parts[1])}月` : r.date;
-      return [r.category, r.city, dateStr, r.amount, r.destination, r.receipt, r.memo || '']
+      return [r.category, r.city, dateStr, r.amount, r.destination, r.goods || '未受取', r.receipt, r.memo || '']
         .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
     });
     const bom = '﻿';
@@ -708,6 +723,14 @@
     if (!r) return;
     if (!confirm(`「${r.city}（${r.category}）」を削除しますか？`)) return;
     records = records.filter(x => x.id !== id);
+    save();
+    renderAll();
+  }
+
+  function toggleGoods(id) {
+    const r = records.find(x => x.id === id);
+    if (!r) return;
+    r.goods = r.goods === '受取済' ? '未受取' : '受取済';
     save();
     renderAll();
   }
